@@ -21,7 +21,8 @@ func TestHistoryArchiveUpgradePreservesForkLedgerAndBusinessRows(t *testing.T) {
 	}
 	applied := time.Date(2026, 11, 24, 8, 0, 0, 0, time.UTC)
 	for _, item := range schemaMigrations {
-		if item.version < forkSchemaStart {
+		// Only 120–126 belonged to the deployed fork; later migrations apply normally.
+		if item.version < forkSchemaStart || item.version > 126 {
 			continue
 		}
 		if err := db.Create(&schemaMigration{Version: item.version - 10, Name: item.name, Checksum: item.checksum, AppliedAt: applied}).Error; err != nil {
@@ -43,7 +44,7 @@ func TestHistoryArchiveUpgradePreservesForkLedgerAndBusinessRows(t *testing.T) {
 		}
 	}
 	for _, item := range schemaMigrations {
-		if item.version != 110 && item.version < forkSchemaStart {
+		if item.version > 126 || (item.version != 110 && item.version < forkSchemaStart) {
 			continue
 		}
 		var row schemaMigration

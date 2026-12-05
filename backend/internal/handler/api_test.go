@@ -25,6 +25,8 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 		"GET /api/openapi.yaml":                                             false,
 		"GET /api/auth/settings":                                            false,
 		"POST /api/auth/login":                                              false,
+		"POST /api/auth/api-keys":                                           false,
+		"GET /api/auth/api-keys":                                            false,
 		"POST /api/auth/register":                                           false,
 		"GET /api/admin/settings/turnstile":                                 false,
 		"PATCH /api/admin/settings/turnstile":                               false,
@@ -62,7 +64,7 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 		if strings.HasPrefix(route.Path, "/api/admin/chatgpt-plan") {
 			t.Errorf("personal authorization route remains under public administration: %s", route.Path)
 		}
-		if route.Path == "/api/mcp" || strings.HasPrefix(route.Path, "/api/mcp/") || strings.HasPrefix(route.Path, "/api/auth/api-keys") {
+		if route.Path == "/api/mcp" || strings.HasPrefix(route.Path, "/api/mcp/") {
 			t.Errorf("retired inbound MCP route is registered: %s", route.Path)
 		}
 		key := route.Method + " " + route.Path
@@ -84,7 +86,7 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 	if strings.Contains(recorder.Body.String(), "/admin/chatgpt-plan") || !strings.Contains(recorder.Body.String(), "  /chatgpt-plan:") {
 		t.Fatal("OpenAPI must publish personal authorization routes and remove the old admin contract")
 	}
-	for _, path := range []string{"  /mcp:", "  /mcp/oauth/", "  /auth/api-keys"} {
+	for _, path := range []string{"  /mcp:", "  /mcp/oauth/"} {
 		if strings.Contains(recorder.Body.String(), path) {
 			t.Errorf("OpenAPI publishes a retired inbound MCP path: %s", path)
 		}

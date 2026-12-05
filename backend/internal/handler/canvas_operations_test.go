@@ -152,6 +152,10 @@ func TestCanvasOperationsHTTPLargeDocument(t *testing.T) {
 
 func TestCanvasOperationsHTTPFailureDiagnostics(t *testing.T) {
 	router, db := newCanvasOperationsHTTPTest(t)
+	key, err := auth.New(repository.New(db), nil, nil).CreateAgentAPIKey("session.test-token", auth.CreateAgentAPIKeyRequest{Name: "diagnostics", Scope: "write", ExpiresAt: time.Now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	var logs bytes.Buffer
 	previousLogger := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
@@ -169,44 +173,49 @@ func TestCanvasOperationsHTTPFailureDiagnostics(t *testing.T) {
 		{"unknown create field", `{"mutationId":"rejected","editProofs":[{"nodeId":"node","sessionId":"window","token":"private-sentinel"}],"operations":[{"type":"create_canvas","patch":{"title":"private-sentinel","unknownField":true}}]}`, "apply_operations", "", "unknownField"},
 		{"invalid projectId type", `{"mutationId":"rejected","operations":[{"type":"create_canvas","patch":{"title":"private-sentinel","projectId":{"apiKey":"private-sentinel"}}}]}`, "apply_operations", "projectId", "JSON 字段类型不匹配"},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			logs.Reset()
-			req := httptest.NewRequest(http.MethodPatch, "/api/canvas-projects/rejected/operations", strings.NewReader(test.body))
-			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Bearer private-sentinel")
-			req.AddCookie(&http.Cookie{Name: service.SessionCookieName, Value: "session.test-token"})
-			out := httptest.NewRecorder()
-			router.ServeHTTP(out, req)
-			if out.Code != http.StatusBadRequest {
-				t.Fatalf("status %d: %s", out.Code, out.Body.String())
-			}
-			var entry struct {
-				Message   string `json:"msg"`
-				Stage     string `json:"stage"`
-				CanvasID  string `json:"canvas_id"`
-				RequestID string `json:"request_id"`
-				Status    int    `json:"status"`
-				Error     string `json:"error"`
-				Field     string `json:"field"`
-			}
-			if err := json.Unmarshal(bytes.TrimSpace(logs.Bytes()), &entry); err != nil {
-				t.Fatalf("missing structured rejection log: %v: %s", err, logs.String())
-			}
-			if entry.Message != "canvas operations rejected" || entry.Stage != test.stage || entry.CanvasID != "rejected" || entry.Status != http.StatusBadRequest || entry.Field != test.field || !strings.Contains(entry.Error, test.want) {
-				t.Fatalf("incomplete rejection diagnostics: %+v", entry)
-			}
-			if entry.RequestID == "" || entry.RequestID != out.Header().Get("X-Request-ID") {
-				t.Fatalf("rejection log lost request correlation: %+v", entry)
-			}
-			if strings.Contains(logs.String(), "private-sentinel") || strings.Contains(logs.String(), "test-token") || strings.Contains(out.Body.String(), "private-sentinel") {
-				t.Fatalf("request data leaked: logs=%s response=%s", logs.String(), out.Body.String())
-			}
-			for _, row := range []any{&model.CanvasProject{}, &model.CanvasMutationReceipt{}} {
-				var count int64
-				if err := db.Model(row).Count(&count).Error; err != nil || count != 0 {
-					t.Fatalf("rejected request persisted %T: count=%d err=%v", row, count, err)
+		for _, credential := range []string{"cookie", "api-key"} {
+			t.Run(test.name+"/"+credential, func(t *testing.T) {
+				logs.Reset()
+				req := httptest.NewRequest(http.MethodPatch, "/api/canvas-projects/rejected/operations", strings.NewReader(test.body))
+				req.Header.Set("Content-Type", "application/json")
+				if credential == "api-key" {
+					req.Header.Set("Authorization", "Bearer "+key.Token)
+				} else {
+					req.AddCookie(&http.Cookie{Name: service.SessionCookieName, Value: "session.test-token"})
 				}
-			}
-		})
+				out := httptest.NewRecorder()
+				router.ServeHTTP(out, req)
+				if out.Code != http.StatusBadRequest {
+					t.Fatalf("status %d: %s", out.Code, out.Body.String())
+				}
+				var entry struct {
+					Message   string `json:"msg"`
+					Stage     string `json:"stage"`
+					CanvasID  string `json:"canvas_id"`
+					RequestID string `json:"request_id"`
+					Status    int    `json:"status"`
+					Error     string `json:"error"`
+					Field     string `json:"field"`
+				}
+				if err := json.Unmarshal(bytes.TrimSpace(logs.Bytes()), &entry); err != nil {
+					t.Fatalf("missing structured rejection log: %v: %s", err, logs.String())
+				}
+				if entry.Message != "canvas operations rejected" || entry.Stage != test.stage || entry.CanvasID != "rejected" || entry.Status != http.StatusBadRequest || entry.Field != test.field || !strings.Contains(entry.Error, test.want) {
+					t.Fatalf("incomplete rejection diagnostics: %+v", entry)
+				}
+				if entry.RequestID == "" || entry.RequestID != out.Header().Get("X-Request-ID") {
+					t.Fatalf("rejection log lost request correlation: %+v", entry)
+				}
+				if strings.Contains(logs.String(), "private-sentinel") || strings.Contains(logs.String(), "test-token") || strings.Contains(logs.String(), key.Token) || strings.Contains(out.Body.String(), key.Token) || strings.Contains(out.Body.String(), "private-sentinel") {
+					t.Fatalf("request data leaked: logs=%s response=%s", logs.String(), out.Body.String())
+				}
+				for _, row := range []any{&model.CanvasProject{}, &model.CanvasMutationReceipt{}} {
+					var count int64
+					if err := db.Model(row).Count(&count).Error; err != nil || count != 0 {
+						t.Fatalf("rejected request persisted %T: count=%d err=%v", row, count, err)
+					}
+				}
+			})
+		}
 	}
 }

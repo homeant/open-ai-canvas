@@ -5,6 +5,16 @@ description: 当前项目已实现功能的手工验证清单与未确认边界
 
 # 待测试
 
+## 外部 Agent CLI 与 API Key
+
+- 共享模型与 SQLite → PostgreSQL 迁移清单登记新 Key 表，新增授权状态完整复制及篡改检测专项；PostgreSQL 分支使用 CI 的隔离测试 schema。
+
+- 新增 `yingce` CLI，从服务端 OpenAPI 发现和调用接口，支持 Key 自动签发、JSON、multipart、下载、SSE 与团队工作区路径；Schema 127 独立保存 Agent Key 哈希，旧 MCP 凭据不恢复。
+- 自动化覆盖：真实 Gin/SQLite 后端的 CLI 登录、Key 签发、Cookie 清理、接口发现、任务查询、跨账号拒绝和撤销；另覆盖权限、过期、改密、禁用、有效 Key 数量限制、上传、下载、SSE、重定向拒绝和业务失败。
+- 已通过基于 `homeant/main` 的完整推送前检查：Go 格式、Agent 静态检查（CI 固定 v2.5.0）、Pi 运行时、非 app 包及 app 四分片；另通过 CLI／鉴权包 `-race`、CLI 编译及 diff 检查，真实后端上传下载的 PNG 字节一致。本地未覆盖支付插件双架构产物、缺少 PostgreSQL／redis-server 时跳过的用例、真实部署与文档站构建。
+- [ ] 在真实 HTTPS 部署迁移并验证 CLI，核对 Turnstile／第三方登录账号的首次 Key 签发。
+- [ ] 使用外部 Agent 验证团队权限、实际媒体上传下载、任务计费与审批、SSE 断线游标恢复；未发起真实付费生成。
+
 ## 个人方案模型来源标签
 
 - 模型选择器按个人方案标记展示「我的模型／个人渠道」，选中项与二级模型也显示「个人」；同名个人模型与平台模型分组隔离，保留原渠道调用。

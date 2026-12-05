@@ -16,6 +16,7 @@ servers:
   - url: /api
 security:
   - sessionCookie: []
+  - agentAPIKey: []
 tags:
   - name: meta
   - name: auth
@@ -146,6 +147,7 @@ paths:
     get: { tags: [teams], summary: 查看发布状态, responses: { '200': { description: 发布记录 } } }
   /admin/users/{id}/agent-history:
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 清理指定账号的全部 Agent 历史
       description: 不可恢复。只删除 Agent 执行、会话、事件、消息和撤销快照；不删除画布、素材、任务、账务或 MCP 回执。账本和管理审计同事务提交。
@@ -161,6 +163,7 @@ paths:
           description: 该账号有未结束、等待确认、刚预留或尚未收尾的轮次，未清理任何历史
   /admin/system-update:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员读取系统更新与来源检测状态
       responses:
@@ -173,6 +176,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/system-update/sources:
     put:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员保存系统更新来源
       description: 宿主机持久化成功后返回；改变来源清除版本与检测缓存。与检查、检测、更新和回退互斥。不接收任意代理或仓库地址。
@@ -195,6 +199,7 @@ paths:
         "503": { $ref: "#/components/responses/Error" }
   /admin/system-update/sources/test:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员启动已保存更新来源的异步检测
       description: 立即返回 sourceProbe.status=running，之后轮询 GET /admin/system-update。检测版本、Compose、更新器校验清单与镜像架构清单，不下载完整镜像层或安装更新器。
@@ -225,6 +230,7 @@ paths:
           description: 分页参数无效
   /admin/api-logs:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 分页读取模型请求日志
       description: 按记录创建时间倒序。支持 UTC 日期范围、用户、模型、渠道、能力、关键词、请求阶段分类和结果筛选。记录可含预览作品的原始像素尺寸。
@@ -248,6 +254,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/api-logs/{id}:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员读取单条模型请求详情
       description: 仅管理员可读。视频 create 根日志提供 generationContent；优先使用请求时白名单快照，旧日志只按可证明属于该次请求的任务输入或请求正文降级。列表和 CSV 不返回生成内容。媒体缺失时 available 为 false，不提供外链。
@@ -281,6 +288,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /admin/api-logs/{id}/references/{refId}/media:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员读取该次视频请求的原始参考媒体
       description: 校验管理员、日志用户、引用和资源归属。refId 必须来自该日志生成内容；固定 original，通过后端流返回，不重定向、不返回存储 URL。不接受任何查询参数（包括 url、variant、access）。响应带 private,no-store、no-referrer 和 nosniff；支持单段 Range。
@@ -783,6 +791,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /admin/ecommerce/skills/install:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 安装或更新本站电商 Skill（管理员）
       description: ZIP或Markdown，最大1GiB，允许超过500MiB；同本地文件名覆盖更新，保留别名及开关。正文和引用合计32KB/12文件。
@@ -802,6 +811,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/ecommerce/skills/install/github:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 从GitHub安装电商Skill并跟随来源分支自动更新
       requestBody:
@@ -821,6 +831,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/ecommerce/skills/{id}/name:
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 修改用户安装的电商Skill显示名称
       parameters:
@@ -862,6 +873,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
   /admin/ecommerce/categories:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 按中英文路径浏览或搜索行业、品类和子品类及其有效创作方法
       parameters:
@@ -876,6 +888,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/ecommerce/skills:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员读取已安装电商技能、来源、固定版本和启停状态
       responses:
@@ -887,6 +900,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/ecommerce/skills/{id}:
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员启停指定电商技能，对新策划及关联知识检索生效
       parameters:
@@ -1092,6 +1106,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /admin/login-logs:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员分页查询用户登录登出日志
       description: 按时间倒序，保留用户快照；失败账号脱敏，无密码、验证码或会话凭据。
@@ -1176,6 +1191,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /admin/login-logs/{id}:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员读取单条登录日志详情
       parameters:
@@ -1270,6 +1286,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /integrations/feishu/events:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [integration, feedback]
       summary: 接收飞书事件回调
       description: 校验 verification token；配置 EncryptKey 时同时校验签名。首版只接受明文 text 事件，重复事件按事件 ID 幂等确认。
@@ -1288,6 +1305,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /admin/integrations/feishu:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [integration, admin]
       summary: 读取飞书反馈接入配置
       responses:
@@ -1304,6 +1322,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     put:
+      security: [{ sessionCookie: [] }]
       tags: [integration, admin]
       summary: 保存飞书反馈接入配置
       requestBody:
@@ -1327,6 +1346,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/integrations/feishu/digest:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [integration, feedback, admin]
       summary: 手动发送当日飞书反馈日报
       description: 同一自然日已发送的日报不会自动重复发送；不确定结果需要管理员核对后再决定是否重试。
@@ -1347,6 +1367,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /admin/feedbacks:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [feedback, admin]
       summary: 管理员筛选和分页查询反馈
       parameters:
@@ -1402,6 +1423,7 @@ paths:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string } }
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [feedback, admin]
       summary: 更新反馈状态、答复或归档标志
       requestBody:
@@ -1426,6 +1448,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [feedback, admin]
       summary: 删除反馈记录
       responses:
@@ -1449,6 +1472,7 @@ paths:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string } }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [feedback, admin]
       summary: 归档反馈
       responses:
@@ -1461,6 +1485,7 @@ paths:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string } }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [feedback, admin]
       summary: 取消归档反馈
       responses:
@@ -1527,6 +1552,7 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
   /admin/pose-library/items:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 姿势库条目、同步统计、来源与按体系汇总（管理员）
       parameters:
@@ -1541,6 +1567,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 上传一张自建姿势图（管理员）
       requestBody:
@@ -1564,6 +1591,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/pose-library/import:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 导入 ai-pose-gallery-zh 的 pose-zh.json 或 yingce-pose-library 姿势包（管理员）
       requestBody:
@@ -1584,6 +1612,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/pose-library/sync:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 下载一批待同步条目的图片到本站数据目录（管理员）
       requestBody:
@@ -1602,6 +1631,7 @@ paths:
     parameters:
       - { in: path, name: id, required: true, schema: { type: string } }
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 修改姿势条目（管理员）
       requestBody:
@@ -1623,6 +1653,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 删除姿势条目及其图片（管理员）
       responses:
@@ -1631,6 +1662,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /admin/pose-library/bulk:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [pose-library, admin]
       summary: 按条目或体系批量启用、停用、删除、重新同步（管理员）
       requestBody:
@@ -1652,6 +1684,7 @@ paths:
 
   /admin/settings/appearance/live2d:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 导入管理员 Live2D 模型草稿（不自动启用）
       description: ZIP 最大 128 MiB，最多 256 条目；解压累计 384 MiB，单文件最大 128 MiB。只接受一个 Version 3 model3.json 及 ZIP 内 MOC3、PNG、JSON 引用。启用通过 PATCH /admin/settings/appearance 的 canvas 配置完成。
@@ -1689,6 +1722,7 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
   /admin/settings/appearance/live2d/{id}/{file}:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 读取模型草稿文件（管理员所有者或当前配置引用）
       parameters:
@@ -1729,6 +1763,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/settings/appearance/avatar-bundles:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 导入 Agent 状态动画 ZIP 草稿（不自动启用）
       description: ZIP 最大 128 MiB，解压累计最大 384 MiB、最多 128 个条目；根目录须包含 version 1 的 avatar.json 和其引用的 MP4。上传后需通过 PATCH /admin/settings/appearance 配置 avatarBundleResourceId 与 avatarClipStates 才会公开播放。
@@ -1779,6 +1814,7 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
   /admin/settings/appearance/avatar/{id}/{file}:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 预览动画包文件（上传者或当前配置引用的管理员）
       parameters:
@@ -2571,16 +2607,19 @@ paths:
       responses: { '200': { description: data.features 包括布尔值 teamsEnabled、chatGPTPlanEnabled（均默认 false）和 creditsEnabled } }
   /admin/settings/features:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 读取功能开关和修改记录
       responses: { '200': { description: data.features 包含当前功能开关与更新标记 } }
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员修改功能开关并记录审计，未提交的字段保持原值
       requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { teamsEnabled: { type: boolean, default: false }, chatGPTPlanEnabled: { type: boolean, default: false }, creditsEnabled: { type: boolean }, welcomeEnabled: { type: boolean } } } } } }
       responses: { '200': { description: data.features 为保存后的完整设置 }, '403': { $ref: '#/components/responses/Error' } }
   /chatgpt-plan:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [channels]
       summary: 读取本人个人方案状态，关闭功能时仍可用
       responses:
@@ -2588,6 +2627,7 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
   /chatgpt-plan/start:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [channels]
       summary: 发起本机 ChatGPT 个人授权，需浏览器与后端同机
       responses:
@@ -2596,12 +2636,14 @@ paths:
         '429': { $ref: '#/components/responses/Error' }
   /chatgpt-plan/models:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [channels]
       summary: 读取本人 ChatGPT 账号可用模型，需功能开启
       responses:
         '200': { description: data.models 包含 slug、displayName、selected、available；已选但上游不再可用的模型仍返回以供取消 }
         '403': { $ref: '#/components/responses/Error' }
     put:
+      security: [{ sessionCookie: [] }]
       tags: [channels]
       summary: 原子保存本人的完整模型勾选列表，取消勾选保留历史模型记录
       requestBody:
@@ -2618,6 +2660,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
   /chatgpt-plan/disconnect:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [channels]
       summary: 清除本人凭据及渠道，作废待完成授权，关闭功能时仍可用
       responses:
@@ -2645,6 +2688,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /admin/settings/inspiration-feed:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [inspirations, admin]
       summary: 灵感上新状态（管理员）
       responses:
@@ -2652,6 +2696,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [inspirations, admin]
       summary: 开启或关闭灵感上新（管理员）
       description: 关闭后停止同步，公开接口不再返回已收录条目；写入管理员审计。
@@ -2671,6 +2716,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/settings/inspiration-feed/sync:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [inspirations, admin]
       summary: 立即同步灵感上新（管理员）
       description: 同步与请求解绑，最长约 8 分钟；部分来源失败仍返回 200，失败原因在 status.lastError 与 sources[].error。
@@ -2824,6 +2870,7 @@ paths:
         "502": { $ref: "#/components/responses/Error" }
   /admin/mcp/catalog:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: listAdminMCPCatalog
       summary: 管理员读取全部 MCP 市场条目
@@ -2834,6 +2881,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: createAdminMCPTemplate
       summary: 管理员创建 MCP 市场条目
@@ -2853,6 +2901,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/MCPResourceID" }
     put:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: updateAdminMCPTemplate
       summary: 管理员更新或上下架 MCP 市场条目
@@ -2870,6 +2919,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: deleteAdminMCPTemplate
       summary: 管理员删除 MCP 市场条目
@@ -2883,6 +2933,7 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
   /admin/mcp/connections:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: listAdminMCPConnections
       summary: 管理员读取全部平台 MCP 连接
@@ -2893,6 +2944,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: createAdminMCPConnection
       summary: 管理员创建平台 MCP 连接
@@ -2914,6 +2966,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/MCPResourceID" }
     put:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: updateAdminMCPConnection
       summary: 管理员更新平台 MCP 连接与工具授权
@@ -2932,6 +2985,7 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: deleteAdminMCPConnection
       summary: 管理员移除平台 MCP 连接
@@ -2945,6 +2999,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/MCPResourceID" }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin, mcp]
       operationId: testAdminMCPConnection
       summary: 管理员检测平台 MCP 连接并发现工具
@@ -3840,6 +3895,7 @@ paths:
                 type: string
   /admin/channel-websites:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 列出系统渠道网站及 Key 分组数量
       responses:
@@ -3848,6 +3904,7 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 新建系统渠道网站
       requestBody:
@@ -3864,6 +3921,7 @@ paths:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 保存网站及共享连接配置
       description: |
@@ -3883,6 +3941,7 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 删除空网站
       description: 仅允许删除没有所属 Key 分组的网站。
@@ -3893,6 +3952,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/channels/{id}/catalog-status:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 查看当前 Key 的最近成功目录快照
       parameters:
@@ -3904,6 +3964,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/channels/{id}/models/fetch:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 读取当前 Key 的上游目录并比较快照
       description: |
@@ -3920,6 +3981,7 @@ paths:
         "429": {$ref: "#/components/responses/Error"}
   /admin/channels/{id}/protocol-suggestion:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 查询同网站、上游模型与能力的协议建议
       parameters:
@@ -3933,6 +3995,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/channels/{id}/models/batch-update:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 同 Key 统一批量修改模型配置
       description: |
@@ -3953,6 +4016,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/channel-models/batch-update:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 跨 Key 统一批量修改系统模型配置
       description: 规则同同 Key batch-update；各模型按所属系统渠道的凭据与能力校验，整批原子提交。
@@ -3968,6 +4032,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
   /admin/channels/{id}/duplicate:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 复制系统渠道
       parameters:
@@ -3986,6 +4051,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/channels/{id}/models/batch-reprice:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 批量保存系统渠道模型最终销售价
       description: |
@@ -4107,6 +4173,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/channels/{id}/models/batch-protocol:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 批量修改系统渠道模型的调用协议
       description: |
@@ -4146,6 +4213,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/channel-models/batch-protocol:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 跨系统渠道批量修改模型调用协议
       description: |
@@ -4179,6 +4247,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/channel-models/batch-reprice:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 跨系统渠道批量保存模型最终销售价
       description: |
@@ -4219,6 +4288,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/agent-memory-documents:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 管理员只读查看用户的 Agent 记忆文件
       parameters:
@@ -4244,6 +4314,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/agent-lessons:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 按用户筛选查看个人 Agent 记忆
       parameters:
@@ -4275,6 +4346,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/agent-lessons/{id}:
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 删除一条用户的 Agent 记忆
       parameters:
@@ -4293,6 +4365,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 当前用户个人信息及安全能力
       description: 返回 user、hasPassword、emailEnabled、linuxdoEnabled、linuxdoBound、wechatEnabled、wechatBound 和可选 reauthenticatedUntil；个人头像选择覆盖第三方头像。内部密码散列与头像版本字段不返回。
@@ -4305,6 +4378,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/avatar:
     put:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 保存当前用户头像
       description: 真实 PNG/JPEG，最大 5 MiB、1600 万像素，居中裁剪并缩小到最大512像素PNG。响应 data.user 包含更新后的头像地址。
@@ -4327,6 +4401,7 @@ paths:
         "429":
           $ref: "#/components/responses/Error"
     delete:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 使用系统默认头像
       description: 清除本用户头像并保存 default 选择，后续第三方登录仍使用系统头像。返回 data.user。
@@ -4339,6 +4414,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/avatar/default:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 选择系统头像
       description: 保存选择并原子清除自定义图片，返回 data.user。系统头像由共享组件渲染；不接受客户端 URL 或任意图标标识。
@@ -4374,6 +4450,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/avatar/{userId}:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 读取当前账号头像 PNG
       parameters:
@@ -4398,6 +4475,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/password:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 修改或设置本地密码并撤销所有会话
       description: 已有密码必须校验 currentPassword；纯第三方账号须在当前会话完成5分钟内的已绑定Linux.do或微信重新授权核验。成功返回 data.changed=true 并清除会话 Cookie。
@@ -4427,6 +4505,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/email-code:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 向新邮箱发送专用验证码
       description: 验证当前密码或当前会话最近的已绑定Linux.do或微信核验；新地址未被占用且不同于旧地址。返回 ticket、expiresIn=600、retryAfter=60；票据绑定用户/会话/凭据，仅profile_email用途有效。发送失败显式报错。
@@ -4455,6 +4534,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/email:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 验证新邮箱并更新绑定
       description: 原子校验邮箱唯一性、消费验证码、更新已验证邮箱并撤销全部会话；清除Cookie。返回changed=true及notificationStatus(sent/failed/not_needed)，failed仅表示已更新后的原邮箱通知失败。
@@ -4482,6 +4562,7 @@ paths:
           $ref: "#/components/responses/Error"
   /auth/profile/linuxdo/start:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 发起当前账号Linux.do身份重新核验
       description: OAuth state绑定当前账号和当前会话，回调只接受原绑定subject；不创建账号或新登录会话。授权成功返回/settings?section=profile&reauth=success，失败返回reauth=error。
@@ -4541,6 +4622,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/settings/referral:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 读取推广中心设置
       responses:
@@ -4549,6 +4631,7 @@ paths:
         "403":
           $ref: "#/components/responses/Error"
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 更新推广中心设置
       requestBody:
@@ -4575,6 +4658,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/referral/commissions:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 全站推广返佣记录
       parameters:
@@ -4622,6 +4706,59 @@ paths:
                           turnstileSiteKey: { type: string }
         "500":
           $ref: "#/components/responses/Error"
+  /auth/api-keys:
+    get:
+      tags: [auth]
+      summary: 列出当前账号的 Agent API Key 元数据，不返回令牌或哈希
+      responses:
+        '200': { description: data 为 AgentAPIKey 数组, content: { application/json: { schema: { type: object, properties: { code: { type: integer }, data: { type: array, items: { $ref: '#/components/schemas/AgentAPIKey' } }, msg: { type: string } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [auth]
+      security: [{ sessionCookie: [] }]
+      summary: 签发 Agent API Key，仅接受登录 Cookie
+      description: 每账号最多 20 个有效 Key，每分钟最多签发 6 次。token 仅此次返回；数据库只保存哈希。修改密码使已有 Key 失效。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope, expiresAt]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                scope: { type: string, enum: [read, write], description: read 仅允许 GET/HEAD/OPTIONS 及撤销自身；write 允许业务写入 }
+                expiresAt: { type: string, format: date-time, description: 必须为未来一年内的时间 }
+      responses:
+        '200':
+          description: data 含 key 元数据和仅返回一次的 token；Cache-Control 为 no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer }
+                  msg: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      key: { $ref: '#/components/schemas/AgentAPIKey' }
+                      token: { type: string }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/api-keys/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [auth]
+      summary: 撤销本人 API Key；只读 Key 只能撤销自身
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /auth/login:
     post:
       tags: [auth]
@@ -4688,6 +4825,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/settings/turnstile:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 读取 Cloudflare Turnstile 机器人保护配置
       description: 仅管理员。data.setting 返回 enabled、siteKey、hasSecretKey、updatedBy、createdAt 和 updatedAt；永不返回 secretKey。
@@ -4696,6 +4834,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 更新 Cloudflare Turnstile 机器人保护配置
       description: 仅管理员。secretKey 加密保存；提交空字符串保留已保存密钥。启用时必须同时提供 siteKey 与 secretKey。
@@ -4720,6 +4859,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /admin/settings/wechat:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 读取微信网站应用登录配置
       description: 仅管理员。data.setting 包含 enabled、appId、hasAppSecret、redirectUrl、updatedAt；不返回密钥。
@@ -4728,6 +4868,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     patch:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 更新微信网站应用登录配置
       description: AppSecret 加密保存，留空保留；回调使用 HTTPS，路径固定为 /api/auth/wechat/callback。
@@ -4818,6 +4959,7 @@ paths:
         "200": { $ref: "#/components/responses/Envelope" }
   /auth/profile/wechat/bind:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 发起当前登录账号的微信绑定
       description: state 绑定当前账号与会话。已有绑定或微信属于其他账号时拒绝，不能替换已有身份。
@@ -4827,6 +4969,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
   /auth/profile/wechat/start:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [auth]
       summary: 发起当前账号微信身份重新核验
       description: 仅接受原绑定身份与原会话。核验有效期五分钟，不创建账号或新登录会话。
@@ -4894,6 +5037,19 @@ paths:
     post:
       tags: [resources]
       summary: 上传资源文件
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                kind: { type: string, description: 资源类型，常用 image/video/audio }
+                width: { type: integer }
+                height: { type: integer }
+                durationMs: { type: integer }
       responses:
         "200":
           $ref: "#/components/responses/Envelope"
@@ -5108,6 +5264,7 @@ paths:
           $ref: "#/components/responses/Error"
   /admin/workbench/tools:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [workbench, admin]
       summary: 管理工作台工具目录
       parameters:
@@ -5139,6 +5296,28 @@ paths:
           $ref: "#/components/responses/Envelope"
         "400":
           $ref: "#/components/responses/Error"
+  /tasks/{id}:
+    servers: *workspaceContentServers
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [tasks]
+      summary: 读取当前空间的单个任务状态及结果
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /tasks/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tasks]
+      summary: 请求取消本人的生成任务
+      description: 已提交上游的任务仍按既有取消和计费规则收尾；不要假定取消请求能撤回上游操作。
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /tasks/{id}/recover-media:
     post:
       tags: [tasks]
@@ -5353,6 +5532,7 @@ paths:
           description: 持久化失败，客户端保留本机数据并可重试
   /admin/request-protocols:
     get:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 列出声明式请求协议及其发行版本和渠道模型绑定
       description: 仅管理员可用。返回当前插件注册表中的请求协议，包含每个发行版本的 SHA-256 摘要、归档清单以及绑定到对应版本的渠道模型。
@@ -5377,6 +5557,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 校验并发布声明式请求协议新版本
       description: |
@@ -5397,6 +5578,7 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
   /admin/request-protocols/check:
     post:
+      security: [{ sessionCookie: [] }]
       tags: [admin]
       summary: 离线校验声明式请求协议映射与示例响应解析
       description: 仅管理员可用。使用生产声明式适配器构造创建/查询/下载请求并解析示例响应，不访问真实供应商、不读取渠道密钥、不创建任务。
@@ -5440,11 +5622,26 @@ components:
       schema:
         type: string
   securitySchemes:
+    agentAPIKey:
+      type: http
+      scheme: bearer
+      bearerFormat: yc_agent_<random-256-bit-secret>
+      description: 账号级 Agent API Key；不能与 Cookie 混用。read 只允许 GET/HEAD/OPTIONS 及撤销自身；write 允许业务写入。账号、后台、集成回调、ChatGPT 授权和自定义渠道中转仍要求登录会话；auth/session、列出 Key 及按权限撤销 Key 除外。
     sessionCookie:
       type: apiKey
       in: cookie
       name: open_ai_canvas_session
   schemas:
+    AgentAPIKey:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        scope: { type: string, enum: [read, write] }
+        prefix: { type: string }
+        expiresAt: { type: string, format: date-time }
+        revokedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
     EcommerceAgentRequest:
       type: object
       properties:

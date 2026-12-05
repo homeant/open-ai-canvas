@@ -45,6 +45,7 @@ func Models() []any {
 		&model.MCPAuthorizationCode{},
 		&model.User{},
 		&model.UserAPIKey{},
+		&model.AgentAPIKey{},
 		&model.UserGroup{},
 		&model.UserGroupChannel{},
 		&model.UserAvatar{},

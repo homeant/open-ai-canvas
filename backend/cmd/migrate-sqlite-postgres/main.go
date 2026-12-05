@@ -371,6 +371,7 @@ func migrations() []tableMigration {
 		migrateTable[model.ToolFavorite]("tool_favorites"),
 		migrateTable[model.User]("users"),
 		migrateTable[model.UserAPIKey]("user_api_keys"),
+		migrateTable[model.AgentAPIKey]("agent_api_keys"),
 		migrateTable[model.MCPClient]("mcp_clients"),
 		migrateTable[model.MCPAuthorizationCode]("mcp_authorization_codes"),
 		migrateTable[model.Team]("teams"),
