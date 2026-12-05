@@ -36,6 +36,35 @@ function fixture() {
     return normalizeConfigSnapshot({ config: { ...defaultConfig, channels: systemChannelModelChannels(channels), model: "b::seedance-2.0", videoModel: "b::seedance-2.0" } }).config;
 }
 
+test("personal authorization models retain personal labels without merging into same-name platform groups", () => {
+    const textModel = (key: string, label: string): PublicChannelModel => ({
+        ...model("", 0, key, label),
+        capability: "text",
+        protocol: "openai-response",
+        capabilityConfig: defaultModelCapabilityConfig("openai-response", key),
+    });
+    const channels = systemChannelModelChannels([
+        { id: "personal", name: "ChatGPT", displayName: "ChatGPT", personal: true, models: [textModel("gpt-6-sol", "GPT-6-Sol"), textModel("gpt-6.1-sol", "GPT-6.1-Sol")] },
+        { id: "platform", name: "平台", displayName: "平台", models: [textModel("gpt-6-sol", "GPT-6-Sol")] },
+    ]);
+    const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
+    const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "text"));
+    expect(groups).toHaveLength(3);
+    for (const [key, label] of [
+        ["gpt-6-sol", "GPT-6-Sol"],
+        ["gpt-6.1-sol", "GPT-6.1-Sol"],
+    ]) {
+        const personal = groups.find((group) => group.models.some((option) => option.models.includes(`personal::${key}`)))!;
+        expect(personal).toMatchObject({ label, scope: "我的模型", kind: "product" });
+        expect(personal.models).toHaveLength(1);
+        expect(resolveModelRequestConfig(config, `personal::${key}`)).toMatchObject({ channelId: "personal", model: key, baseUrl: "/api/personal" });
+    }
+    const platform = groups.find((group) => group.scope === "平台服务")!;
+    expect(platform.models[0].models).toEqual(["platform::gpt-6-sol"]);
+    expect(new Set(groups.map((group) => group.key)).size).toBe(3);
+    expect(config.channels[0]).toMatchObject({ scope: "system", personal: true });
+});
+
 test("same model display name groups all channels and preserves their prices", () => {
     const config = fixture();
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "video"));
