@@ -62,8 +62,7 @@ import {
 import { disposePrevisAdoptionFailure, disposePrevisHelper, disposePrevisModelResources, disposePrevisObject3D, resolvePrevisLoadOwnership } from "@/lib/canvas/previs/previs-resources";
 import { resolvePrevisActorColor, previsTransformPathLength, finitePrevisTransformKeyframes, interpolatePrevisKeyframeLift, interpolatePrevisTransform } from "@/lib/canvas/previs/previs-scene";
 import { resolvePrevisShotObject } from "@/lib/canvas/previs/previs-shot-state";
-import { inspectPrevisFrame } from "@/lib/canvas/previs/previs-frame-diagnostics";
-import { solvePrevisContacts, readPrevisRigState } from "@/lib/canvas/previs/previs-contact-constraints";
+import { solvePrevisContacts } from "@/lib/canvas/previs/previs-contact-constraints";
 import { previsMotionPathDisplayPoints } from "@/lib/canvas/previs/previs-motion-path";
 import {
     PREVIS_DEFAULT_VIEW_MODE,
@@ -96,7 +95,6 @@ import { PrevisWorldView } from "./previs-world-view";
 export type PrevisOrbitControls = ComponentRef<typeof OrbitControls>;
 
 export type PrevisViewportHandle = {
-    inspectFrame?: () => ReturnType<typeof inspectPrevisFrame>;
     /** 始终从当前镜头摄影机、按镜头画幅渲染，与编辑视口的观察相机无关。 */
     capture: (mode: PrevisRenderMode, options?: PrevisCaptureOptions) => Promise<Blob>;
     recordVideo: (duration: number, fps: number, mode?: PrevisRenderMode, options?: PrevisCaptureOptions) => Promise<Blob>;
@@ -147,7 +145,6 @@ type PrevisViewportProps = {
     onObjectTransform: (id: string, from: PrevisTransform, to: PrevisTransform) => void;
     onBoneTransform: (id: string, bone: string, rotation: PrevisQuat) => void;
     onActorRigReady: (id: string, rig: PrevisRig, animations: AnimationClip[]) => void;
-    onModelLoadStateChange?: (id: string, signal: PrevisLoadSignal) => void;
     /** 选中的摄影机 id；导演视角中显示可拖动的摄影机 gizmo。 */
     selectedCameraId?: string | null;
     onSelectCamera?: (id: string) => void;
@@ -244,13 +241,9 @@ export const PrevisViewport = forwardRef<PrevisViewportHandle, PrevisViewportPro
         setFailedLoads({});
         setRetryKey((value) => value + 1);
     }, [releaseCapture]);
-    const onLoadStateChange = useCallback(
-        (id: string, signal: PrevisLoadSignal, retryLoad: () => void) => {
-            setFailedLoads((current) => upsertPrevisFailedLoad(current, id, signal, retryLoad));
-            props.onModelLoadStateChange?.(id, signal);
-        },
-        [props.onModelLoadStateChange],
-    );
+    const onLoadStateChange = useCallback((id: string, signal: PrevisLoadSignal, retryLoad: () => void) => {
+        setFailedLoads((current) => upsertPrevisFailedLoad(current, id, signal, retryLoad));
+    }, []);
     // 稳定引用：否则新的监听 effect 会在每次父级 render 时摘除重装。
     const onContextLost = useCallback(() => {
         // 上下文丢失后相机与射线结果都不可信，旧地面点必须作废，恢复后需重新移动 pointer。
@@ -280,11 +273,6 @@ export const PrevisViewport = forwardRef<PrevisViewportHandle, PrevisViewportPro
             capture: (mode, options) => captureFrame(usableContext, mode, options),
             recordVideo: (duration, fps, mode, options) => recordCanvas(usableContext, duration, fps, mode, options),
             createShotSurface: (options) => createPrevisShotSurface(usableContext, options),
-            inspectFrame: () => {
-                const context = usableContext();
-                if (!context) throw new Error("预演视口尚未就绪，不能检查碰撞风险");
-                return inspectPrevisFrame(context.scene, sceneRef.current);
-            },
             readCameraTransform: () => {
                 const camera = usableContext()?.camera;
                 return camera ? { position: camera.position.toArray() as PrevisTransform["position"], rotation: [camera.rotation.x, camera.rotation.y, camera.rotation.z], scale: [1, 1, 1] } : null;
@@ -2560,14 +2548,11 @@ function PrevisMannequinBody({
         const root = mannequin.root;
         root.userData.previsEvaluate = applyActorPose;
         root.userData.previsConstrain = (time: number) => {
-            root.userData.previsContactResults = solvePrevisContacts(mannequin, world, objectRef.current.contactConstraints || [], time);
-            root.userData.previsRigState = readPrevisRigState(mannequin);
+            solvePrevisContacts(mannequin, world, objectRef.current.contactConstraints || [], time);
         };
         return () => {
             delete root.userData.previsEvaluate;
             delete root.userData.previsConstrain;
-            delete root.userData.previsContactResults;
-            delete root.userData.previsRigState;
         };
     }, [applyActorPose, mannequin, world]);
 

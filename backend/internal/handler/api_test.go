@@ -17,6 +17,11 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 	RegisterCanvasAPI(router.Group("/api"), &service.Service{})
 
 	wanted := map[string]bool{
+		"POST /api/agent/quote":                                             false,
+		"POST /api/agent/analyze":                                           false,
+		"POST /api/agent/recommend":                                         false,
+		"POST /api/agent/generate":                                          false,
+		"POST /api/agent/generate/stream":                                   false,
 		"GET /api/openapi.yaml":                                             false,
 		"GET /api/auth/settings":                                            false,
 		"POST /api/auth/login":                                              false,
@@ -27,6 +32,8 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 		"GET /api/workbench/tasks":                                          false,
 		"POST /api/workbench/tasks":                                         false,
 		"GET /api/projects":                                                 false,
+		"POST /api/dramas/:id/jobs/:jobId/cancel":                           false,
+		"POST /api/dramas/:id/episodes/:episodeId/rewrite":                  false,
 		"GET /api/teams":                                                    false,
 		"GET /api/teams/credit-overview":                                    false,
 		"POST /api/teams/:teamId/groups":                                    false,
@@ -41,15 +48,22 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 		"GET /api/resources":                                                false,
 		"GET /api/skills/presets":                                           false,
 		"GET /api/agent/skills/usage":                                       false,
+		"GET /api/agent/mcp/catalog":                                        false,
 		"GET /api/chatgpt-plan":                                             false,
 		"POST /api/chatgpt-plan/start":                                      false,
 		"GET /api/chatgpt-plan/models":                                      false,
 		"PUT /api/chatgpt-plan/models":                                      false,
 		"POST /api/chatgpt-plan/disconnect":                                 false,
+		"GET /api/admin/request-protocols":                                  false,
+		"POST /api/admin/request-protocols":                                 false,
+		"POST /api/admin/request-protocols/check":                           false,
 	}
 	for _, route := range router.Routes() {
 		if strings.HasPrefix(route.Path, "/api/admin/chatgpt-plan") {
 			t.Errorf("personal authorization route remains under public administration: %s", route.Path)
+		}
+		if route.Path == "/api/mcp" || strings.HasPrefix(route.Path, "/api/mcp/") || strings.HasPrefix(route.Path, "/api/auth/api-keys") {
+			t.Errorf("retired inbound MCP route is registered: %s", route.Path)
 		}
 		key := route.Method + " " + route.Path
 		if _, exists := wanted[key]; exists {
@@ -69,6 +83,11 @@ func TestRegisterCanvasAPIExposesOpenAPIAndProjects(t *testing.T) {
 	}
 	if strings.Contains(recorder.Body.String(), "/admin/chatgpt-plan") || !strings.Contains(recorder.Body.String(), "  /chatgpt-plan:") {
 		t.Fatal("OpenAPI must publish personal authorization routes and remove the old admin contract")
+	}
+	for _, path := range []string{"  /mcp:", "  /mcp/oauth/", "  /auth/api-keys"} {
+		if strings.Contains(recorder.Body.String(), path) {
+			t.Errorf("OpenAPI publishes a retired inbound MCP path: %s", path)
+		}
 	}
 
 	recorder = httptest.NewRecorder()

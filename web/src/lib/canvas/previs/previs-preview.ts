@@ -26,7 +26,7 @@ export function resolvePrevisActiveShot(scene: PrevisScene | null, shotId: strin
  * 预览来源优先级（严格自上而下）：
  * 1. node.metadata.previsPreviewNodeId 指向的画布节点正文
  * 2. 当前 PrevisShot.previewNodeId 指向的画布节点正文（补 metadata 丢失）
- * 3. MCP 发布的单帧资源
+ * 3. 已保存的单帧预览资源
  * 4. scene 为 null：场景尚在准备（loading）
  * 5. 其余：诚实空态
  * 不改动任何 scene/node 状态，只做读取判定。

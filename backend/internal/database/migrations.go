@@ -13,7 +13,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const CurrentSchemaVersion int64 = 116
+const CurrentSchemaVersion int64 = 126
 
 const baselineSchemaChecksum = "sha256:open-ai-canvas-schema-v1-20260830"
 const schemaMigrationAppliedAtIndexChecksum = "sha256:schema-migrations-applied-at-index-v2-20260830"
@@ -392,23 +392,120 @@ var schemaMigrations = []migration{
 		}
 		return tx.Migrator().CreateIndex(&model.ChannelModel{}, "ProtocolRelease")
 	}},
-	{version: 110, name: "external_mcp_access", checksum: "sha256:external-mcp-access-v102", apply: func(tx *gorm.DB) error {
+	{version: 110, name: "cloud_agent_history_archives", checksum: "sha256:cloud-agent-history-archives-v110-20261123", apply: func(tx *gorm.DB) error {
+		if err := tx.AutoMigrate(&model.CloudAgentExecution{}, &model.CloudAgentHistoryArchive{}); err != nil {
+			return err
+		}
+		return reconcileAgentStorageUsage(tx)
+	}},
+	{version: 111, name: "redeem_batch_limits_and_capability_pools", checksum: "sha256:redeem-batch-limits-and-capability-pools-v111-20261125", apply: migrateRedeemBatchLimitsAndCapabilityPools},
+	{version: 112, name: "drama_cast_category", checksum: "sha256:drama-cast-category-v112", apply: func(tx *gorm.DB) error {
+		if !tx.Migrator().HasTable(&model.DramaCast{}) || tx.Migrator().HasColumn(&model.DramaCast{}, "Category") {
+			return nil
+		}
+		return tx.Migrator().AddColumn(&model.DramaCast{}, "Category")
+	}},
+	{version: 113, name: "drama_episode_rewrite_review", checksum: "sha256:drama-episode-rewrite-review-v113", apply: func(tx *gorm.DB) error {
+		if !tx.Migrator().HasColumn(&model.DramaEpisode{}, "RewriteReviewRequired") {
+			if err := tx.Migrator().AddColumn(&model.DramaEpisode{}, "RewriteReviewRequired"); err != nil {
+				return err
+			}
+		}
+		if !tx.Migrator().HasColumn(&model.DramaJob{}, "RunWhilePaused") {
+			return tx.Migrator().AddColumn(&model.DramaJob{}, "RunWhilePaused")
+		}
+		return nil
+	}},
+	{version: 114, name: "api_log_protocol_snapshot", checksum: "sha256:api-log-protocol-snapshot-v114", apply: migrateAPILogProtocol},
+	{version: 115, name: "drama_episode_novel_dialogue_mode", checksum: "sha256:drama-episode-novel-dialogue-mode-v115", apply: func(tx *gorm.DB) error {
+		if tx.Migrator().HasColumn(&model.DramaEpisode{}, "NovelDialogueMode") {
+			return nil
+		}
+		return tx.Migrator().AddColumn(&model.DramaEpisode{}, "NovelDialogueMode")
+	}},
+	{version: 116, name: "drama_episode_source_windows", checksum: "sha256:drama-episode-source-windows-v116", apply: func(tx *gorm.DB) error {
+		if tx.Migrator().HasColumn(&model.DramaEpisode{}, "SourceWindowsJSON") {
+			return nil
+		}
+		return tx.Migrator().AddColumn(&model.DramaEpisode{}, "SourceWindowsJSON")
+	}},
+	{version: 117, name: "drama_settings_presets", checksum: "sha256:drama-settings-presets-v117", apply: func(tx *gorm.DB) error {
+		return tx.AutoMigrate(&model.DramaSettingsPreset{})
+	}},
+	{version: 118, name: "drama_video_edit_points", checksum: "sha256:drama-video-edit-points-v118", apply: func(tx *gorm.DB) error {
+		for _, column := range []struct {
+			entity any
+			field  string
+		}{{&model.DramaSegment{}, "PromptContentDurationMs"}, {&model.DramaSegment{}, "VideoContentDurationMs"}, {&model.DramaTake{}, "ContentDurationMs"}} {
+			if !tx.Migrator().HasColumn(column.entity, column.field) {
+				if err := tx.Migrator().AddColumn(column.entity, column.field); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}},
+	{version: 119, name: "creative_mcp_market_templates", checksum: "sha256:creative-mcp-market-templates-v119", apply: seedCreativeMCPMarketTemplates},
+	{version: 120, name: "external_mcp_access", checksum: "sha256:external-mcp-access-v102", apply: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.UserAPIKey{}, &model.MCPClient{}, &model.MCPAuthorizationCode{}, &model.Task{}, &model.Project{})
 	}},
-	{version: 111, name: "project_external_request_hash", checksum: "sha256:project-external-request-hash-v103", apply: migrateProjectExternalRequestHash},
-	{version: 112, name: "drama_segment_prompt_revisions", checksum: "sha256:drama-segment-prompt-revisions-v104", apply: migrateDramaSegmentPromptRevisions},
-	{version: 113, name: "drama_mcp_editing", checksum: "sha256:drama-mcp-editing-v109", apply: func(tx *gorm.DB) error {
+	{version: 121, name: "project_external_request_hash", checksum: "sha256:project-external-request-hash-v103", apply: migrateProjectExternalRequestHash},
+	{version: 122, name: "drama_segment_prompt_revisions", checksum: "sha256:drama-segment-prompt-revisions-v104", apply: migrateDramaSegmentPromptRevisions},
+	{version: 123, name: "drama_mcp_editing", checksum: "sha256:drama-mcp-editing-v109", apply: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.DramaMutationReceipt{}, &model.DramaShot{}, &model.DramaSegment{}, &model.DramaTake{})
 	}},
-	{version: 114, name: "drama_audio_versions", checksum: "sha256:drama-audio-versions-v110", apply: func(tx *gorm.DB) error {
+	{version: 124, name: "drama_audio_versions", checksum: "sha256:drama-audio-versions-v110", apply: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.DramaAudioVersion{}, &model.DramaAudioResourceLink{})
 	}},
-	{version: 115, name: "drama_audio_checks", checksum: "sha256:drama-audio-checks-v111", apply: func(tx *gorm.DB) error {
+	{version: 125, name: "drama_audio_checks", checksum: "sha256:drama-audio-checks-v111", apply: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.DramaAudioCheck{})
 	}},
-	{version: 116, name: "drama_shot_media", checksum: "sha256:drama-shot-media-v112", apply: func(tx *gorm.DB) error {
+	{version: 126, name: "drama_shot_media", checksum: "sha256:drama-shot-media-v112", apply: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.DramaShot{}, &model.DramaTake{}, &model.DramaShotMediaReview{})
 	}},
+}
+
+func migrateRedeemBatchLimitsAndCapabilityPools(tx *gorm.DB) error {
+	for _, change := range []struct {
+		entity  any
+		columns []string
+	}{
+		{&model.RedeemBatch{}, []string{"one_per_user", "allowed_capability"}},
+		{&model.CreditAccount{}, []string{"image_available_microcredits", "image_reserved_microcredits", "video_available_microcredits", "video_reserved_microcredits"}},
+		{&model.BillingOrder{}, []string{"image_reserved_microcredits", "video_reserved_microcredits", "image_actual_microcredits", "video_actual_microcredits"}},
+	} {
+		if !tx.Migrator().HasTable(change.entity) {
+			if err := tx.AutoMigrate(change.entity); err != nil {
+				return err
+			}
+			continue
+		}
+		for _, column := range change.columns {
+			if !tx.Migrator().HasColumn(change.entity, column) {
+				if err := tx.Migrator().AddColumn(change.entity, column); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if !tx.Migrator().HasTable(&model.RedeemCode{}) {
+		return tx.AutoMigrate(&model.RedeemCode{})
+	}
+	if !tx.Migrator().HasIndex(&model.RedeemCode{}, "idx_redeem_codes_batch_status_user") {
+		return tx.Migrator().CreateIndex(&model.RedeemCode{}, "idx_redeem_codes_batch_status_user")
+	}
+	return nil
+}
+
+func migrateAPILogProtocol(tx *gorm.DB) error {
+	for _, column := range []string{"ProtocolPluginID", "ProtocolPluginName", "ProtocolPluginVersion", "ProtocolProviderID"} {
+		if !tx.Migrator().HasColumn(&model.ApiCallLog{}, column) {
+			if err := tx.Migrator().AddColumn(&model.ApiCallLog{}, column); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func migrateDramaSegmentPromptRevisions(tx *gorm.DB) error {
@@ -1323,10 +1420,7 @@ func MigrateSchema(db *gorm.DB) error {
 		if err := normalizeLegacyWorkbenchMigration(tx); err != nil {
 			return err
 		}
-		if err := relocateLegacyExternalMCPMigrations(tx); err != nil {
-			return err
-		}
-		if err := relocateExternalMCP106Migrations(tx); err != nil {
+		if err := relocateForkMigrations(tx); err != nil {
 			return err
 		}
 		plan, err := migrationsForDatabase(tx)
@@ -1448,73 +1542,6 @@ func relocateLegacyOfficialMigrations(tx *gorm.DB) error {
 			}
 		}
 		return nil
-	}
-	return nil
-}
-
-// relocateLegacyExternalMCPMigrations moves the complete local 102–104 ledger
-// past the upstream 102–109 migrations. It preserves the applied timestamps and
-// refuses partial or unexpected records so an existing database is never guessed into shape.
-func relocateLegacyExternalMCPMigrations(tx *gorm.DB) error {
-	var first schemaMigration
-	err := tx.First(&first, "version = ?", 102).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if first.Name != "external_mcp_access" {
-		return nil
-	}
-	legacy := []struct {
-		oldVersion int64
-		newVersion int64
-		name       string
-		checksum   string
-	}{
-		{102, 110, "external_mcp_access", "sha256:external-mcp-access-v102"},
-		{103, 111, "project_external_request_hash", "sha256:project-external-request-hash-v103"},
-		{104, 112, "drama_segment_prompt_revisions", "sha256:drama-segment-prompt-revisions-v104"},
-	}
-	var maxVersion int64
-	if err := tx.Model(&schemaMigration{}).Select("COALESCE(MAX(version), 0)").Scan(&maxVersion).Error; err != nil {
-		return err
-	}
-	if maxVersion != 104 {
-		return fmt.Errorf("本地 MCP 迁移账本版本异常：%d", maxVersion)
-	}
-	for _, table := range []string{"user_api_keys", "mcp_clients", "mcp_authorization_codes", "drama_segment_prompt_revisions"} {
-		if !tx.Migrator().HasTable(table) {
-			return fmt.Errorf("本地 MCP 迁移表缺失：%s", table)
-		}
-	}
-	if !tx.Migrator().HasColumn(&model.Project{}, "ExternalRequestHash") {
-		return errors.New("本地 MCP 迁移字段缺失：projects.external_request_hash")
-	}
-	rows := make([]schemaMigration, 0, len(legacy))
-	for _, item := range legacy {
-		var row schemaMigration
-		if err := tx.First(&row, "version = ?", item.oldVersion).Error; err != nil {
-			return fmt.Errorf("本地 MCP 迁移账本不完整：%w", err)
-		}
-		if row.Name != item.name || row.Checksum != item.checksum {
-			return fmt.Errorf("本地 MCP 迁移 %d 不匹配", item.oldVersion)
-		}
-		rows = append(rows, row)
-	}
-	for i, row := range rows {
-		item := legacy[i]
-		if err := tx.Create(&schemaMigration{Version: item.newVersion, Name: row.Name, Checksum: row.Checksum, AppliedAt: row.AppliedAt}).Error; err != nil {
-			return err
-		}
-		result := tx.Where("version = ? AND name = ? AND checksum = ?", row.Version, row.Name, row.Checksum).Delete(&schemaMigration{})
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected != 1 {
-			return fmt.Errorf("本地 MCP 迁移 %d 转换失败", row.Version)
-		}
 	}
 	return nil
 }

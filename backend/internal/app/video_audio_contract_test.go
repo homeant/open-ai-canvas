@@ -33,7 +33,7 @@ func TestDramaH3NativeAudioDoesNotSendUnsupportedSwitch(t *testing.T) {
 	if sound["modelSupportsAudioGeneration"] != true || sound["generateAudioToggleSupported"] != false || sound["postDubbingRecommended"] != false || sound["hasSpeech"] != nil || sound["hasAudioTrack"] != nil {
 		t.Fatalf("native audio misrepresented %+v", sound)
 	}
-	option := s.dramaModelOption(choice, "video", "H3", "")
+	option := s.dramaModelOption(choice, "video", "")
 	if option.GenerateAudio == nil || !*option.GenerateAudio || option.AudioOutputMode != "native" {
 		t.Fatalf("catalog implies silent H3 %+v", option)
 	}
