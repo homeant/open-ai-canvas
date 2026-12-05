@@ -7,6 +7,8 @@ description: 影策后端核心持久化表与状态边界
 
 ## 外部 Agent API Key（Schema 127）
 
+共享模型清单和 SQLite → PostgreSQL 行复制清单同时登记 `AgentAPIKey`；数据库迁移会逐字段核对归属、哈希、权限、过期及撤销状态，不重置授权。
+
 版本 127 `agent_api_keys` 新增同名表。`id` 为 Key 标识，`user_id` 为归属账号并建索引；`name`、`scope`、`prefix` 为可公开元数据；`token_hash` 为带唯一索引的 SHA-256 哈希；`credential_hash` 绑定签发时账号密码指纹；`expires_at` 强制过期，`revoked_at` 记录撤销，`created_at` 记录签发。数据库不保存完整令牌。按账号加锁后校验会话、账号状态及最多 20 个有效 Key 的限制，再原子签发；SQLite 使用用户行写锁，PostgreSQL 使用行级锁。
 
 新表独立于历史 `user_api_keys`，不迁移或重新激活旧 MCP 凭据。已有部署先备份，再按原流程运行 `migrate-schema up` 和 `migrate-schema verify`；回退使用匹配版本的数据库备份。调用方式见[外部 Agent CLI](/docs/backend/agent-cli)。
