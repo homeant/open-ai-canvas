@@ -22,10 +22,10 @@ func forkLedgerDatabase(t *testing.T, last int64) (*gorm.DB, time.Time) {
 	}
 	applied := time.Date(2026, 11, 18, 1, 2, 3, 0, time.UTC)
 	for _, item := range schemaMigrations {
-		if item.version < 110 || item.version > last+4 {
+		if item.version < forkSchemaStart || item.version > last+14 {
 			continue
 		}
-		if err := db.Create(&schemaMigration{Version: item.version - 4, Name: item.name, Checksum: item.checksum, AppliedAt: applied}).Error; err != nil {
+		if err := db.Create(&schemaMigration{Version: item.version - 14, Name: item.name, Checksum: item.checksum, AppliedAt: applied}).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -52,7 +52,7 @@ func TestMigrateSchemaRelocatesForkLedgerBeforeUpstream(t *testing.T) {
 				if err := validateMigrationRecord(row, item); err != nil {
 					t.Fatal(err)
 				}
-				if item.version >= 110 && item.version <= last+4 && !row.AppliedAt.Equal(applied) {
+				if item.version >= forkSchemaStart && item.version <= last+14 && !row.AppliedAt.Equal(applied) {
 					t.Fatalf("original applied time changed: %+v", row)
 				}
 			}
@@ -95,10 +95,10 @@ func TestMigrateSchemaRelocatesOriginalFork102Ledger(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, item := range schemaMigrations {
-		if item.version < 110 || item.version > 112 {
+		if item.version < forkSchemaStart || item.version > forkSchemaStart+2 {
 			continue
 		}
-		if err := db.Create(&schemaMigration{Version: item.version - 8, Name: item.name, Checksum: item.checksum, AppliedAt: applied}).Error; err != nil {
+		if err := db.Create(&schemaMigration{Version: item.version - 18, Name: item.name, Checksum: item.checksum, AppliedAt: applied}).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -107,7 +107,7 @@ func TestMigrateSchemaRelocatesOriginalFork102Ledger(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for version := int64(110); version <= 112; version++ {
+	for version := forkSchemaStart; version <= forkSchemaStart+2; version++ {
 		var row schemaMigration
 		if err := db.First(&row, "version = ?", version).Error; err != nil || !row.AppliedAt.Equal(applied) {
 			t.Fatalf("original fork record changed: %+v, %v", row, err)

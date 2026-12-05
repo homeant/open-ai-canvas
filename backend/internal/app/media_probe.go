@@ -67,7 +67,7 @@ func probeMediaFile(ctx context.Context, path string) (mediaProbeInfo, error) {
 	output, err := hideCommandWindow(exec.CommandContext(ctx, bin,
 		"-v", "error", "-select_streams", "v:0",
 		"-protocol_whitelist", "file,pipe",
-		"-show_entries", "stream=width,height:stream_side_data=rotation:format=duration:format_tags",
+		"-show_entries", "stream=width,height:stream_side_data_list:format=duration:format_tags",
 		"-of", "json", path)).Output()
 	if err != nil {
 		return mediaProbeInfo{}, fmt.Errorf("媒体探测失败：%w", err)

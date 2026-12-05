@@ -16,8 +16,8 @@ func TestSegmentPromptStructuredMonologue(t *testing.T) {
 	if strings.Contains(prompt, "不能播放的背景句") {
 		t.Fatal("silent dialogue emitted as speech")
 	}
-	writer := SegmentWriterPrompt(in, prompt, "", nil)
-	if !strings.Contains(writer, "不能插入回忆替代独白") {
+	writer := SegmentWriterPrompt(in, "", nil)
+	if !strings.Contains(writer, "内心独白以画外音保留原文") {
 		t.Fatal("writer lacks monologue rule")
 	}
 }
