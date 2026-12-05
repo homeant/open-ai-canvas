@@ -106,7 +106,7 @@ export function ModelPicker({
     const [routeQuote, setRouteQuote] = useState<LogicalModelQuote | undefined>();
     const creationVariant = variant === "creation";
     const currentChannel = current ? resolveModelChannel(config, current) : undefined;
-    const isCurrentCustomChannel = Boolean(current && currentChannel && currentChannel.scope !== "system");
+    const isCurrentCustomChannel = Boolean(current && currentChannel && (currentChannel.scope !== "system" || currentChannel.personal));
     const currentLabelParts = adaptiveTrigger && current ? triggerLabelParts(config, current, creationVariant, showConfiguredModelName) : null;
 
     useLayoutEffect(() => {
@@ -506,7 +506,9 @@ export function ModelLabel({
                         <span className="canvas-model-picker-option-name text-[var(--fs-label)] font-medium leading-none truncate !flex-initial max-w-full" title={label || pickerModelDisplayName(config, model, showConfiguredModelName)}>
                             {label || pickerModelDisplayName(config, model, showConfiguredModelName)}
                         </span>
-                        {channel.scope !== "system" ? <span className="shrink-0 rounded px-2 py-0.5 text-[var(--fs-label)] font-medium leading-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">个人</span> : null}
+                        {channel.scope !== "system" || channel.personal ? (
+                            <span className="shrink-0 rounded px-2 py-0.5 text-[var(--fs-label)] font-medium leading-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">个人</span>
+                        ) : null}
                         {showPrice ? (
                             <span className="canvas-model-picker-option-price">
                                 {/* 候选模型展示自身价目；当前参数的精确报价只在选中后的触发器显示。 */}
