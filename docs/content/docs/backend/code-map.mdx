@@ -5,6 +5,12 @@ description: 从产品功能快速定位主要代码入口
 
 # 代码功能地图
 
+## 外部 Agent CLI 与 API Key
+
+- CLI：`backend/cmd/yingce` → `internal/agentcli`，从服务端 OpenAPI 发现接口，处理 JSON、multipart、下载和 SSE。
+- 鉴权和签发：`handler/agent_api_key.go` → `app/agent_api_key.go` → `auth/agent_api_key.go` → `repository/agent_api_key.go`。`APIKeyAuthentication` 在存储只读守卫之前挂载，业务 handler 继续使用 `currentUser`。
+- 存储：`model/agent_api_key.go`，Schema 127；旧 MCP 授权表不参与鉴权。使用说明见[外部 Agent CLI](./agent-cli)。
+
 ## 画布提交前校验与等待恢复
 
 - 实际提交：`web/src/pages/canvas/use-canvas-generation-executor.ts`；尝试归属与准备终态：`web/src/lib/canvas/canvas-task-state.ts`。校验失败持久化为可重试错误，取消准备回到空闲。

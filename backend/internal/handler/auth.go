@@ -683,9 +683,13 @@ func readPayloadModel(body []byte) string {
 }
 
 func currentUser(c *gin.Context, svc *service.Service) (*model.User, error) {
-	user, err := svc.CurrentUser(sessionCookie(c))
-	if err != nil {
-		return nil, err
+	user := authenticatedAPIKeyUser(c)
+	if user == nil {
+		var err error
+		user, err = svc.CurrentUser(sessionCookie(c))
+		if err != nil {
+			return nil, err
+		}
 	}
 	if expected := c.GetHeader("X-Canvas-Expected-User"); expected != "" && expected != user.ID {
 		return nil, service.Forbidden("账号已切换，请重新加载后重试")

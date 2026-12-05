@@ -1,0 +1,101 @@
+---
+title: 外部 Agent CLI
+description: 根据服务端 OpenAPI 调用影策，使用可撤销的 API Key 鉴权
+---
+
+# 外部 Agent CLI
+
+`yingce` 是面向外部 Agent 和自动化脚本的 Go CLI。它从目标服务的 `/api/openapi.yaml` 发现接口和请求结构，再调用同一服务。业务请求使用 `Authorization: Bearer <API Key>`，不需要手工传入登录 Cookie，也不替换前端的 `http` 模块。
+
+## 安装与首次授权
+
+先将后端升级到包含 Schema 127 的版本。已有部署先备份数据库，按原部署流程运行 `migrate-schema up` 和 `migrate-schema verify`；CLI 不会自行修改数据库或启动服务。
+
+在仓库中编译安装：
+
+```bash
+cd backend
+go install ./cmd/yingce
+```
+
+将 Go 的安装目录加入 `PATH`。也可以执行 `go run ./cmd/yingce --help` 查看命令。
+
+首次配置通过标准输入提供密码：
+
+```bash
+export YINGCE_URL='https://yingce.example.com'
+yingce auth login --username your-account --password-stdin --scope write
+```
+
+该命令从标准输入读取到 EOF，可由密码管理器通过管道提供密码。不要将密码作为命令行参数或写进脚本。默认 Key 权限为 `read`；创建生成任务和修改画布需要显式选择 `--scope write`。`--name external-agent` 设置名称，`--expires-in 2160h` 设置有效期，默认 90 天，上限 365 天。
+
+CLI 在内存中完成登录、签发 Key、退出临时会话；只保存 Key，不保存密码或 Cookie。启用 Turnstile 的站点仍须通过现有验证，使用环境变量 `YINGCE_TURNSTILE_TOKEN` 提供有效的一次性令牌，不会绕过机器人保护。仅第三方登录的账号也可在已登录的浏览器中调用 `POST /api/auth/api-keys` 签发 Key，再通过标准输入交给 `yingce auth set-key`，无需导出 Cookie。
+
+配置文件默认为系统用户配置目录下的 `yingce/config.json`，权限为 `0600`；父目录创建为 `0700`。可通过 `YINGCE_CONFIG` 或全局 `--config FILE` 指定路径。配置文件含凭据，不应提交或交给不可信 Agent。Unix 下拒绝组或其他用户可读的配置文件。
+
+自动化环境可以通过密钥管理系统注入 `YINGCE_URL`、`YINGCE_API_KEY`，无需写入配置文件。优先级为：URL 全局参数 → URL 环境变量 → 配置；Key 环境变量 → 同一服务 URL 下保存的 Key。切换服务地址不会沿用原服务保存的 Key。服务地址可为源站或 `/api` 基址，仅本机回环开发允许 HTTP，其余要求 HTTPS。
+
+## 发现和调用接口
+
+全局参数放在命令之前；路径从 `/api` 后开始：
+
+```bash
+yingce --help
+yingce auth status
+yingce api list --filter tasks
+yingce api describe POST /tasks
+yingce api call GET /tasks --query pageSize=20
+yingce api call GET '/tasks/{id}' --path id=task-id
+yingce api call POST /tasks --data @task.json
+yingce api call POST '/tasks/{id}/cancel' --path id=task-id
+```
+
+`api describe` 返回请求、响应、权限声明及其引用的组件定义，递归引用不会无限展开。正文也支持 `--data -` 从 stdin 读取 JSON；复杂或敏感正文优先使用文件或 stdin。CLI 检查方法和路径是否存在于服务端规范，具体字段、权限、余额和业务状态仍由后端校验。服务端未发布到 OpenAPI 的接口不能通过 `api call` 调用。
+
+可重复使用 `--header name=value` 传递接口要求的额外请求头，例如 `--header X-Idempotency-Key=upload-attempt-id`。认证、Cookie、Host、Content-Type 和传输长度等请求头由 CLI 管理，不能覆盖。客户端不自动创建幂等语义，只有明确支持该请求头或正文 mutationId 的接口才能据此安全重放。
+
+支持规范中声明的团队工作区前缀，例如：
+
+```bash
+yingce api call GET '/teams/{teamId}/workspace/tasks' --path teamId=team-id
+```
+
+团队成员关系、审批、额度与资源归属沿用业务服务校验；Key 不提供额外权限。CLI 不会根据规范中的远端 `servers` 或外部 `$ref` 把凭据发往其他地址。
+
+## 上传、下载和事件流
+
+先用 `api describe` 确认资源上传所需字段。multipart 请求支持可重复的 `--file 字段=文件` 和 `--form 字段=值`，不能与 JSON 正文混用。例如当前资源接口使用 `file` 字段：
+
+```bash
+yingce api describe POST /resources
+yingce api call POST /resources --file file=reference.png --form kind=image
+yingce api call GET '/resources/{id}/file' --path id=resource-id --query purpose=browser-process --output result.png
+yingce --timeout 0 api call GET '/tasks/{id}/text-events' --path id=task-id --stream --after 0
+yingce --timeout 0 api call GET '/agent/runs/{id}/events' --path id=run-id --stream --after 0
+```
+
+普通命令默认 HTTP 超时 60 秒，`--timeout 0` 适合持续 SSE，通过 Ctrl-C 或进程信号停止。`--stream` 原样输出 SSE 帧，消费者按原接口的事件类型和递增 `id` 判断结果；断线后由调用者使用最后确认的事件 ID 和 `--after` 显式恢复。CLI 不自动重连，也不自动重试生成、写入或审批请求，避免重复扣费和重复操作。无文本流的图片、视频任务通过 `GET /tasks/{id}` 读取状态与结果。
+
+上传使用权限受限的临时文件构建 multipart，请求结束清理。下载先写同目录临时文件，完整接收后替换目标文件；中途失败保留原文件。客户端拒绝重定向，不携带凭据跟随 CDN 或其他服务地址；若返回 3xx，应先核对目标，不自动转发 Key。
+
+## Key 权限与撤销
+
+```bash
+yingce keys list
+yingce keys revoke key-id
+yingce auth clear
+```
+
+Key 绑定签发账号，只存储于新的 `agent_api_keys` 表；旧 MCP `user_api_keys` 表和旧 OAuth 凭据不会重新生效。签发接口仅接受登录会话，Key 不能签发新 Key；每账号最多 20 个未撤销、未过期 Key，签发每分钟最多 6 次。服务端只保存 SHA-256 哈希、前缀和元数据，完整令牌仅在签发时返回。
+
+`read` 允许 GET/HEAD/OPTIONS 和撤销自身；`write` 允许既有业务写入，也可撤销同账号其他 Key。这里的只读范围按 HTTP 方法判定，GET 仍可能包含访问记录等副作用。每次请求重新检查有效期、撤销状态、账号状态和密码指纹；改密或重置密码使旧 Key 失效，禁用账号期间不能使用 Key。已经执行中的操作不会因为撤销 Key 自动回滚。
+
+账号接口、`/admin`、集成回调、ChatGPT 个人授权及自定义渠道中转保持登录会话边界；`GET /auth/session`、列出 Key 和按上述权限撤销 Key 除外。自定义渠道原本用 `Authorization` 传上游密钥，不接受 Agent Key，防止误传凭据。
+
+`auth clear` 仅移除本地配置，不撤销服务器上的 Key；结束授权应先 `keys revoke`。修改密码后即使恢复原密码，也不要继续使用旧 Key，应重新签发。
+
+## Agent 输出合同
+
+普通成功请求只向 stdout 输出解包后的 JSON `data`。失败向 stderr 输出 JSON，包含 `error`、`message`，API 失败时还包含 `status`、`code`、`reason`。HTTP 200 但业务 `code != 0` 仍失败。不能把非 JSON 错误页当成功结果。
+
+退出码 `0` 表示本次请求成功，`1` 表示 API、网络或文件处理失败，`2` 表示参数或规范路径错误。创建任务成功只代表任务已提交，消费者仍需查询终态；SSE 的进程正常结束也不替代事件中的业务结果判断。

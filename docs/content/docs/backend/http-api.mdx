@@ -5,9 +5,17 @@ description: 信封、错误码与 OpenAPI
 
 # HTTP API 合同
 
+## 外部 Agent CLI 与 API Key
+
+外部 Agent 可使用 [yingce CLI](/docs/backend/agent-cli) 根据服务端 OpenAPI 调用业务 API。新增 `Authorization: Bearer yc_agent_...` 鉴权，不能与登录 Cookie 混用。Key 绑定当前账号，权限为 `read` 或 `write`，有强制过期时间和撤销状态；改密使旧 Key 失效，账号禁用期间拒绝调用。所有业务归属、功能开关、审批、存储和计费校验继续生效。
+
+`POST /auth/api-keys` 仅接受登录会话，提交 `{name, scope, expiresAt}`，返回 `{key, token}`，完整 token 仅此时返回，响应 `Cache-Control: no-store`。有效期为未来一年内，每账号最多 20 个有效 Key，每分钟最多签发 6 次。`GET /auth/api-keys` 返回本人 Key 元数据；`DELETE /auth/api-keys/:id` 撤销本人 Key，读写 Key 可撤销本人其他 Key，只读 Key 仅可撤销自身。Key 不能签发新 Key。
+
+`read` 允许 GET/HEAD/OPTIONS 与撤销自身；其余业务写入要求 `write`。账号接口、后台、集成回调、ChatGPT 个人授权、自定义渠道中转仍要求会话；读取本人会话信息、列出 Key 和按上述权限撤销 Key 除外。旧 MCP 凭据不参与新鉴权。
+
 ## 对外 MCP 接口下线
 
-`/api/mcp`、对应 OAuth 发现和授权端点，以及 `/api/auth/api-keys` 已下线。此前经这些端点签发的凭据无法用于认证。Agent 出站 MCP 连接由下文的 Agent MCP 接口管理。
+`/api/mcp`、对应 OAuth 发现和授权端点仍下线。此前签发的 MCP/API Key 凭据无法用于认证；新的 `/api/auth/api-keys` 只签发独立的 Agent Key。Agent 出站 MCP 连接由下文的 Agent MCP 接口管理。
 
 ## ChatGPT 个人授权
 
