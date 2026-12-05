@@ -36,11 +36,6 @@ export default defineConfig({
                 changeOrigin: true,
                 xfwd: true,
             },
-            "/.well-known/oauth-": {
-                target: apiProxyTarget,
-                changeOrigin: true,
-                xfwd: true,
-            },
         },
     },
     resolve: {
@@ -50,7 +45,6 @@ export default defineConfig({
     },
     build: {
         rolldownOptions: {
-            input: { main: resolve(webDir, "index.html"), previsRender: resolve(webDir, "previs-render.html") },
             output: {
                 strictExecutionOrder: true,
                 codeSplitting: {

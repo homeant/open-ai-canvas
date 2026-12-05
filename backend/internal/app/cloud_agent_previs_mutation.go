@@ -1178,7 +1178,7 @@ func prepareCloudAgentPrevisApplyPatch(repo *repository.Repository, userID, canv
 		if err := cloudAgentPrevisValidateCharacterBindingInCanvas(doc, operation); err != nil {
 			return nil, err
 		}
-		if err := cloudAgentPrevisValidateExternalReferences(repo, userID, canvas.ProjectID, stringValue(scene["episodeId"]), operation); err != nil {
+		if err := cloudAgentPrevisValidateResourceReferences(repo, userID, canvas.ProjectID, stringValue(scene["episodeId"]), operation); err != nil {
 			return nil, err
 		}
 		item, err := cloudAgentPrevisApplyPatchOperation(scene, operation, index)

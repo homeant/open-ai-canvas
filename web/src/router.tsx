@@ -64,7 +64,6 @@ const AssetsPage = workspaceRoutePages.assets;
 const LoginPage = preloadableLazy(() => import("@/pages/auth/login"));
 const RegisterPage = preloadableLazy(() => import("@/pages/auth/register"));
 const ForgotPasswordPage = preloadableLazy(() => import("@/pages/auth/forgot-password"));
-const MCPAuthorizePage = preloadableLazy(() => import("@/pages/auth/mcp-authorize"));
 const CanvasPage = workspaceRoutePages.canvas;
 const CanvasProjectPage = workspaceRoutePages.canvasProject;
 const SharedCanvasPage = preloadableLazy(() => import("@/pages/canvas/shared"));
@@ -153,7 +152,6 @@ const routes: RouteObject[] = [
         ],
     },
     { path: "/share/canvas/:token", element: fullScreenDeferred(<SharedCanvasPage />), errorElement: <RouteErrorPage /> },
-    { path: "/mcp/authorize", element: <RequireAuth>{fullScreenDeferred(<MCPAuthorizePage />)}</RequireAuth>, errorElement: <RouteErrorPage /> },
     // H5 真人认证回跳页：多在未登录的手机上打开，不进入工作区登录守卫。
     { path: "/ark-portrait/result", element: fullScreenDeferred(<ArkPortraitResultPage />), errorElement: <RouteErrorPage /> },
     ...(import.meta.env.DEV ? devRoutes() : []),

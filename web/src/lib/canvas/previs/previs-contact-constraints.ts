@@ -2,17 +2,6 @@ import { Object3D, Quaternion, Vector3 } from "three";
 import type { PrevisContactConstraint, PrevisContactEffector, PrevisVec3 } from "@/types/previs";
 import type { PrevisMannequin } from "./previs-mannequin";
 
-export function readPrevisRigState(actor: PrevisMannequin) {
-    actor.root.updateMatrixWorld(true);
-    return {
-        boneRotationSpace: "canonical_local_xyzw",
-        jointPositionSpace: "world_meters",
-        boneRotations: Object.fromEntries(Object.entries(actor.bones).map(([bone, value]) => [bone, value.quaternion.toArray()])),
-        jointPositions: Object.fromEntries(Object.entries(actor.joints).map(([bone, value]) => [bone, value.getWorldPosition(new Vector3()).toArray()])),
-        contactMarkerPositions: Object.fromEntries(Object.entries(actor.contactMarkers).map(([effector, value]) => [effector, value.getWorldPosition(new Vector3()).toArray()])),
-    };
-}
-
 export type PrevisContactResult = {
     id: string;
     effector: PrevisContactEffector;

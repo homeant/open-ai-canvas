@@ -1077,48 +1077,6 @@ func (r *Repository) DramaSegments(episodeID string) ([]model.DramaSegment, erro
 
 var ErrDramaSegmentEditConflict = errors.New("drama segment changed while editing")
 
-// SaveDramaSegmentOverride 写入或清除段级提示词改写。
-func (r *Repository) SaveDramaSegmentOverride(segment model.DramaSegment) error {
-	_, err := r.SaveDramaSegmentOverrideIfRevision(segment, nil)
-	return err
-}
-
-// SaveDramaSegmentOverrideIfRevision 原子保存提示词改写并记录人工版本。
-func (r *Repository) SaveDramaSegmentOverrideIfRevision(segment model.DramaSegment, expectedRevision *int64) (int64, error) {
-	var revision int64
-	err := r.db.Transaction(func(tx *gorm.DB) error {
-		var current model.DramaSegment
-		if err := tx.Where("project_id = ? AND episode_id = ? AND segment_index = ?", segment.ProjectID, segment.EpisodeID, segment.SegmentIndex).First(&current).Error; err != nil {
-			return err
-		}
-		if expectedRevision != nil && current.Revision != *expectedRevision {
-			return ErrCreationConflict
-		}
-		if current.VideoPromptOverride == segment.VideoPromptOverride {
-			revision = current.Revision
-			return nil
-		}
-		if err := invalidateDramaSegment(tx, current, map[string]any{"video_prompt_override": segment.VideoPromptOverride, "prompt_revision": current.PromptRevision + 1}, true); err != nil {
-			return err
-		}
-		revision = current.Revision + 1
-		if segment.VideoPromptOverride != "" {
-			return tx.Create(&model.DramaSegmentPromptRevision{ID: kernel.NewID(), ProjectID: current.ProjectID, SegmentID: current.ID, Revision: revision, Prompt: segment.VideoPromptOverride, CreatedAt: time.Now()}).Error
-		}
-		return nil
-	})
-	return revision, err
-}
-
-func (r *Repository) DramaSegmentPromptRevisions(projectID, segmentID string, limit int) ([]model.DramaSegmentPromptRevision, error) {
-	if limit <= 0 || limit > 100 {
-		limit = 50
-	}
-	var rows []model.DramaSegmentPromptRevision
-	err := r.db.Where("project_id = ? AND segment_id = ?", projectID, segmentID).Order("revision desc").Limit(limit).Find(&rows).Error
-	return rows, err
-}
-
 // SaveDramaSegmentEdits 原子保存参考选择与按其身份换号的正文，拒绝覆盖计算换号后发生的并发编辑。
 func (r *Repository) SaveDramaSegmentEdits(segment model.DramaSegment, fields map[string]any) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
@@ -1444,10 +1402,6 @@ func (r *Repository) UpdateDramaShotScript(shot model.DramaShot, fields map[stri
 }
 
 func (r *Repository) RequestDramaSegmentVideos(projectID, episodeID string, indexes []int, modelJSON *string) error {
-	return r.RequestDramaSegmentVideosIfRevision(projectID, episodeID, indexes, modelJSON, nil)
-}
-
-func (r *Repository) RequestDramaSegmentVideosIfRevision(projectID, episodeID string, indexes []int, modelJSON *string, expectedPromptRevision *int64) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var episode model.DramaEpisode
 		if err := tx.Select("approved").Where("id = ? AND project_id = ?", episodeID, projectID).First(&episode).Error; err != nil {
@@ -1457,9 +1411,6 @@ func (r *Repository) RequestDramaSegmentVideosIfRevision(projectID, episodeID st
 			var segment model.DramaSegment
 			if err := tx.Where("project_id = ? AND episode_id = ? AND segment_index = ?", projectID, episodeID, index).First(&segment).Error; err != nil {
 				return err
-			}
-			if expectedPromptRevision != nil && segment.PromptRevision != *expectedPromptRevision {
-				return ErrCreationConflict
 			}
 			if segment.VideoStatus == "running" {
 				return errors.New("剧情段视频正在生成")
